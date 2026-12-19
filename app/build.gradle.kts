@@ -26,10 +26,29 @@ android {
         applicationId = "com.moriafly.universeplayer"
         minSdk = 31
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = providers.gradleProperty("versionCode").orNull?.toIntOrNull() ?: 1
+        versionName = providers.gradleProperty("versionName").orNull ?: "0.1.0"
         ndk.abiFilters.addAll(listOf("arm64-v8a", "x86_64"))
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        // 仅当环境变量提供了 keystore 时才启用 release 签名，本地普通构建不受影响。
+        val keystore = System.getenv("RELEASE_KEYSTORE_PATH")?.let(::File)?.takeIf { it.isFile }
+        if (keystore != null) {
+            create("release") {
+                storeFile = keystore
+                storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("RELEASE_KEY_ALIAS")
+                keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
     }
 
     if (lyricDocuments) {
